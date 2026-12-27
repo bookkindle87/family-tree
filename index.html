@@ -112,7 +112,7 @@
     .branch-line {
       fill: none;
       stroke: var(--branch);
-      stroke-width: 2.4;
+      stroke-width: 2.6;
       stroke-linecap: round;
     }
 
@@ -123,24 +123,24 @@
 
     .cloud-frame {
       stroke: var(--cloud-stroke);
-      stroke-width: 3;
+      stroke-width: 3.1;
       stroke-linejoin: round;
       stroke-linecap: round;
     }
 
-    .cloud-frame.gen-1 { fill: var(--gen1-fill); stroke-width: 3.4; }
+    .cloud-frame.gen-1 { fill: var(--gen1-fill); stroke-width: 3.6; }
     .cloud-frame.gen-2 { fill: var(--gen2-fill); }
     .cloud-frame.gen-3 { fill: var(--gen3-fill); }
     .cloud-frame.gen-4 { fill: var(--gen4-fill); }
     .cloud-frame.gen-5 { fill: var(--gen5-fill); }
-    .cloud-frame.match { fill: #fff8ea; stroke: #9d6b3b; stroke-width: 3.6; }
+    .cloud-frame.match { fill: #fff8ea; stroke: #9d6b3b; stroke-width: 3.8; }
 
-    .node-badge { font-size: 10px; font-weight: 700; fill: var(--accent); letter-spacing: 0.06em; text-anchor: middle; }
-    .node-title { font-size: 12px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
-    .node-sub { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
+    .node-badge { font-size: 12px; font-weight: 700; fill: var(--accent); letter-spacing: 0.08em; text-anchor: middle; }
+    .node-title { font-size: 15.5px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+    .node-sub { font-size: 13.5px; font-weight: 500; fill: var(--muted); text-anchor: middle; }
 
-    .toggle-circle { fill: var(--surface); stroke: var(--cloud-stroke); stroke-width: 2.2; }
-    .toggle-text { font-size: 13px; font-weight: 700; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+    .toggle-circle { fill: var(--surface); stroke: var(--cloud-stroke); stroke-width: 2.4; }
+    .toggle-text { font-size: 15.5px; font-weight: 700; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
 
     .overlay-msg {
       position: absolute;
@@ -160,9 +160,21 @@
 
     @media print {
       header, .overlay-msg { display: none !important; }
-      body, .canvas-wrap { background: var(--bg) !important; height: auto !important; overflow: visible !important; }
-      svg#treeSvg { width: 100%; height: auto; }
-      @page { size: portrait; margin: 8mm; }
+      html, body { background: #eef2f3 !important; margin: 0 !important; padding: 0 !important; }
+      .canvas-wrap {
+        position: static !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        background: #eef2f3 !important;
+      }
+      svg#treeSvg {
+        width: 100% !important;
+        height: 100% !important;
+        display: block !important;
+      }
+      @page { size: landscape; margin: 6mm; }
     }
   </style>
 </head>
@@ -215,10 +227,29 @@
     const AUTO_REFRESH_MS = 60000;
     const LEVEL_COLS = [0, 3, 4, 5, 6]; // A, D, E, F, G
 
-    const NODE_W = 280;
-    const NODE_H = 128;
-    const GAP_X = 36;
-    const GAP_Y = 74;
+    const NODE_W = 320;
+    const NODE_H = 144;
+    const GAP_X = 42;
+    const GAP_Y = 82;
+
+    const THEME = {
+      bg: "#eef2f3",
+      surface: "#f7f6f2",
+      ink: "#243642",
+      muted: "#566975",
+      accent: "#5e7d91",
+      stroke: "#1d313e",
+      branch: "#7f8f97",
+      genFill: {
+        1: "#c6d8e4",
+        2: "#d7e4ec",
+        3: "#e6e7e4",
+        4: "#e8dccb",
+        5: "#d4c2aa"
+      },
+      matchFill: "#fff8ea",
+      matchStroke: "#9d6b3b"
+    };
 
     let rawRoot = null;
     let selectedBranchId = "ALL";
@@ -341,23 +372,23 @@
     function cloudPath(variant = 0) {
       if (variant === 0) {
         return [
-          "M 36 112",
-          "C 12 112, 8 82, 30 70",
-          "C 32 45, 58 36, 80 46",
-          "C 94 14, 152 10, 174 38",
-          "C 198 22, 232 34, 240 62",
-          "C 268 62, 274 96, 250 112",
+          "M 40 126",
+          "C 12 126, 8 92, 34 78",
+          "C 36 50, 66 40, 92 52",
+          "C 108 16, 174 12, 200 44",
+          "C 228 24, 266 38, 276 70",
+          "C 306 70, 314 108, 286 126",
           "Z"
         ].join(" ");
       }
       return [
-        "M 34 112",
-        "C 10 112, 10 84, 28 72",
-        "C 30 50, 52 44, 68 50",
-        "C 82 24, 114 24, 128 38",
-        "C 150 10, 198 12, 214 42",
-        "C 244 36, 272 60, 265 92",
-        "C 263 106, 253 112, 240 112",
+        "M 38 126",
+        "C 10 126, 10 94, 32 80",
+        "C 34 56, 60 48, 78 56",
+        "C 94 26, 132 26, 148 42",
+        "C 174 12, 228 14, 246 48",
+        "C 280 40, 312 68, 304 104",
+        "C 302 120, 290 126, 276 126",
         "Z"
       ].join(" ");
     }
@@ -380,9 +411,9 @@
       function drawBranches(n) {
         for (const ch of n.children) {
           const x1 = n.x + NODE_W / 2;
-          const y1 = n.y + NODE_H - 12;
+          const y1 = n.y + NODE_H - 14;
           const x2 = ch.x + NODE_W / 2;
-          const y2 = ch.y + 24;
+          const y2 = ch.y + 28;
           const my = (y1 + y2) / 2;
           vp.appendChild(el("path", {
             d: `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`,
@@ -408,28 +439,28 @@
           class: ["cloud-frame", `gen-${node.gen}`, isMatch ? "match" : ""].filter(Boolean).join(" ")
         }));
 
-        const badge = el("text", { x: NODE_W / 2, y: 58, class: "node-badge" });
+        const badge = el("text", { x: NODE_W / 2, y: 63, class: "node-badge" });
         badge.textContent = `GEN ${node.gen}`;
         g.appendChild(badge);
 
         const lines = splitNameLines(node.name);
-        const t1 = el("text", { x: NODE_W / 2, y: lines.length > 1 ? 76 : 82, class: "node-title" });
+        const t1 = el("text", { x: NODE_W / 2, y: lines.length > 1 ? 85 : 92, class: "node-title" });
         t1.textContent = lines[0];
         g.appendChild(t1);
 
         if (lines[1]) {
-          const t2 = el("text", { x: NODE_W / 2, y: 94, class: "node-sub" });
+          const t2 = el("text", { x: NODE_W / 2, y: 106, class: "node-sub" });
           t2.textContent = lines[1];
           g.appendChild(t2);
         }
 
         if (hasKids) {
           const tg = el("g", {
-            transform: `translate(${NODE_W / 2}, ${NODE_H - 12})`,
+            transform: `translate(${NODE_W / 2}, ${NODE_H - 14})`,
             class: "toggle-btn",
             style: "cursor:pointer"
           });
-          tg.appendChild(el("circle", { r: 12, class: "toggle-circle" }));
+          tg.appendChild(el("circle", { r: 14, class: "toggle-circle" }));
           const tt = el("text", { class: "toggle-text" });
           tt.textContent = isCollapsed ? "+" : "−";
           tg.appendChild(tt);
@@ -452,7 +483,7 @@
       applyTransform();
     }
 
-    function getFullTreeBounds(pad = 48) {
+    function getFullTreeBounds(pad = 54) {
       const vp = document.getElementById("viewport");
       const prev = vp.getAttribute("transform");
       vp.setAttribute("transform", "translate(0, 0) scale(1)");
@@ -461,19 +492,19 @@
       return {
         x: b.x - pad,
         y: b.y - pad,
-        width: Math.max(300, b.width + pad * 2),
-        height: Math.max(240, b.height + pad * 2)
+        width: Math.max(340, b.width + pad * 2),
+        height: Math.max(260, b.height + pad * 2)
       };
     }
 
     function fitCenter() {
       const svg = document.getElementById("treeSvg");
-      const bounds = getFullTreeBounds(36);
+      const bounds = getFullTreeBounds(40);
       const rect = svg.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const sx = rect.width / bounds.width;
       const sy = rect.height / bounds.height;
-      scale = Math.max(0.18, Math.min(1.0, Math.min(sx, sy)));
+      scale = Math.max(0.16, Math.min(1.0, Math.min(sx, sy)));
       panX = (rect.width - bounds.width * scale) / 2 - bounds.x * scale;
       panY = Math.max(20, (rect.height - bounds.height * scale) / 2 - bounds.y * scale);
       applyTransform();
@@ -485,13 +516,93 @@
       return base.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "family-tree";
     }
 
-    function exportSvg() {
+    function buildStandaloneSvg(bounds) {
       const svgEl = document.getElementById("treeSvg");
-      const bounds = getFullTreeBounds(48);
       const clone = svgEl.cloneNode(true);
       clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("width", Math.ceil(bounds.width));
+      clone.setAttribute("height", Math.ceil(bounds.height));
       clone.setAttribute("viewBox", `${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`);
-      clone.querySelector("#viewport").setAttribute("transform", "translate(0, 0) scale(1)");
+
+      const cloneVp = clone.querySelector("#viewport");
+      cloneVp.setAttribute("transform", "translate(0, 0) scale(1)");
+
+      const bg = el("rect", {
+        x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height, fill: THEME.bg
+      });
+      clone.insertBefore(bg, cloneVp);
+
+      clone.querySelectorAll("path.branch-line").forEach((p) => {
+        p.setAttribute("fill", "none");
+        p.setAttribute("stroke", THEME.branch);
+        p.setAttribute("stroke-width", "2.6");
+        p.setAttribute("stroke-linecap", "round");
+      });
+
+      clone.querySelectorAll("path.cloud-shadow").forEach((p) => {
+        p.setAttribute("fill", "#1d313e");
+        p.setAttribute("fill-opacity", "0.12");
+        p.setAttribute("transform", "translate(0, 6)");
+      });
+
+      clone.querySelectorAll("path.cloud-frame").forEach((p) => {
+        const cls = p.getAttribute("class") || "";
+        const m = cls.match(/gen-([1-5])/);
+        const gen = m ? Number(m[1]) : 3;
+        const isMatch = cls.includes("match");
+        p.setAttribute("fill", isMatch ? THEME.matchFill : (THEME.genFill[gen] || THEME.genFill[3]));
+        p.setAttribute("stroke", isMatch ? THEME.matchStroke : THEME.stroke);
+        p.setAttribute("stroke-width", isMatch ? "3.8" : (gen === 1 ? "3.6" : "3.1"));
+        p.setAttribute("stroke-linejoin", "round");
+        p.setAttribute("stroke-linecap", "round");
+      });
+
+      clone.querySelectorAll("text.node-badge").forEach((t) => {
+        t.setAttribute("fill", THEME.accent);
+        t.setAttribute("font-family", "Albert Sans, Arial, sans-serif");
+        t.setAttribute("font-size", "12");
+        t.setAttribute("font-weight", "700");
+        t.setAttribute("letter-spacing", "0.08em");
+        t.setAttribute("text-anchor", "middle");
+      });
+
+      clone.querySelectorAll("text.node-title").forEach((t) => {
+        t.setAttribute("fill", THEME.ink);
+        t.setAttribute("font-family", "Albert Sans, Arial, sans-serif");
+        t.setAttribute("font-size", "15.5");
+        t.setAttribute("font-weight", "700");
+        t.setAttribute("text-anchor", "middle");
+      });
+
+      clone.querySelectorAll("text.node-sub").forEach((t) => {
+        t.setAttribute("fill", THEME.muted);
+        t.setAttribute("font-family", "Albert Sans, Arial, sans-serif");
+        t.setAttribute("font-size", "13.5");
+        t.setAttribute("font-weight", "500");
+        t.setAttribute("text-anchor", "middle");
+      });
+
+      clone.querySelectorAll("circle.toggle-circle").forEach((c) => {
+        c.setAttribute("fill", THEME.surface);
+        c.setAttribute("stroke", THEME.stroke);
+        c.setAttribute("stroke-width", "2.4");
+      });
+
+      clone.querySelectorAll("text.toggle-text").forEach((t) => {
+        t.setAttribute("fill", THEME.ink);
+        t.setAttribute("font-family", "Albert Sans, Arial, sans-serif");
+        t.setAttribute("font-size", "15.5");
+        t.setAttribute("font-weight", "700");
+        t.setAttribute("text-anchor", "middle");
+        t.setAttribute("dominant-baseline", "central");
+      });
+
+      return clone;
+    }
+
+    function exportSvg() {
+      const bounds = getFullTreeBounds(54);
+      const clone = buildStandaloneSvg(bounds);
       const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml;charset=utf-8" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -501,19 +612,8 @@
     }
 
     function exportPng(ratio = 2) {
-      const svgEl = document.getElementById("treeSvg");
-      const bounds = getFullTreeBounds(48);
-      const clone = svgEl.cloneNode(true);
-      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-      clone.setAttribute("width", Math.ceil(bounds.width));
-      clone.setAttribute("height", Math.ceil(bounds.height));
-      clone.setAttribute("viewBox", `${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`);
-      const cloneVp = clone.querySelector("#viewport");
-      cloneVp.setAttribute("transform", "translate(0, 0) scale(1)");
-
-      const bg = el("rect", { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height, fill: "#eef2f3" });
-      clone.insertBefore(bg, cloneVp);
-
+      const bounds = getFullTreeBounds(54);
+      const clone = buildStandaloneSvg(bounds);
       const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml;charset=utf-8" }));
       const img = new Image();
       img.onload = () => {
@@ -533,7 +633,31 @@
           setTimeout(() => URL.revokeObjectURL(a.href), 1500);
         }, "image/png");
       };
+      img.onerror = () => URL.revokeObjectURL(url);
       img.src = url;
+    }
+
+    function triggerPrint() {
+      const svg = document.getElementById("treeSvg");
+      const vp = document.getElementById("viewport");
+      const bounds = getFullTreeBounds(54);
+      const prevViewBox = svg.getAttribute("viewBox");
+      const prevTransform = vp.getAttribute("transform");
+
+      svg.setAttribute("viewBox", `${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`);
+      vp.setAttribute("transform", "translate(0, 0) scale(1)");
+
+      const restore = () => {
+        if (prevViewBox !== null) svg.setAttribute("viewBox", prevViewBox);
+        else svg.removeAttribute("viewBox");
+        if (prevTransform !== null) vp.setAttribute("transform", prevTransform);
+        else applyTransform();
+        window.removeEventListener("afterprint", restore);
+      };
+
+      window.addEventListener("afterprint", restore);
+      window.print();
+      setTimeout(restore, 1500);
     }
 
     function collectIdsByGen(node, minGen, out) {
@@ -714,7 +838,7 @@
     document.getElementById("expandAllBtn").addEventListener("click", () => { collapsedIds.clear(); renderTree(); });
     document.getElementById("exportPngBtn").addEventListener("click", () => exportPng(2));
     document.getElementById("exportSvgBtn").addEventListener("click", exportSvg);
-    document.getElementById("printBtn").addEventListener("click", () => window.print());
+    document.getElementById("printBtn").addEventListener("click", triggerPrint);
     document.getElementById("refreshBtn").addEventListener("click", loadSheet);
 
     loadSheet();
