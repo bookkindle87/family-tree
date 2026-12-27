@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
+  <title>Family Tree — Muharto</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Julius+Sans+One&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #eef2f3;
+      --surface: #f7f6f2;
+      --card: #e7dfd4;
+      --border: #c5beb3;
+      --ink: #243642;
+      --muted: #566975;
+      --accent: #5e7d91;
+      --cloud-stroke: #1d313e;
+      --branch: #7f8f97;
+      --gen1-fill: #c6d8e4;
+      --gen2-fill: #d7e4ec;
+      --gen3-fill: #e6e7e4;
+      --gen4-fill: #e8dccb;
+      --gen5-fill: #d4c2aa;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Albert Sans", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .top-row, .controls, .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-width: 1440px;
+      margin: 0 auto;
+      align-items: center;
+    }
+
+    .top-row { justify-content: space-between; }
+    .controls { margin-top: 10px; }
+    .legend { margin-top: 8px; font-size: 0.78rem; color: var(--muted); }
+
+    h1 {
+      margin: 0;
+      font-family: "Julius Sans One", sans-serif;
+      font-size: 1.15rem;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+    }
+
+    .status-text { font-size: 0.82rem; color: var(--muted); }
+
+    input, select, button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      padding: 7px 11px;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    input { flex: 1 1 180px; min-width: 140px; }
+    button { cursor: pointer; font-weight: 600; background: var(--card); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #f7f6f2; }
+
+    .chip {
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+    .chip.g1 { background: var(--gen1-fill); }
+    .chip.g2 { background: var(--gen2-fill); }
+    .chip.g3 { background: var(--gen3-fill); }
+    .chip.g4 { background: var(--gen4-fill); }
+    .chip.g5 { background: var(--gen5-fill); }
+
+    .canvas-wrap {
+      position: relative;
+      overflow: hidden;
+      height: calc(100vh - 142px);
+      min-height: 520px;
+      touch-action: none;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(124, 156, 176, 0.16), transparent 55%),
+        radial-gradient(circle at 1px 1px, rgba(127, 141, 148, 0.22) 1px, transparent 0);
+      background-size: 100% 100%, 24px 24px;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .canvas-wrap.dragging { cursor: grabbing; }
+    svg#treeSvg { width: 100%; height: 100%; display: block; }
+
+    .branch-line {
+      fill: none;
+      stroke: var(--branch);
+      stroke-width: 2.4;
+      stroke-linecap: round;
+    }
+
+    .cloud-shadow {
+      fill: rgba(29, 49, 62, 0.12);
+      transform: translate(0px, 6px);
+    }
+
+    .cloud-frame {
+      stroke: var(--cloud-stroke);
+      stroke-width: 3;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+
+    .cloud-frame.gen-1 { fill: var(--gen1-fill); stroke-width: 3.4; }
+    .cloud-frame.gen-2 { fill: var(--gen2-fill); }
+    .cloud-frame.gen-3 { fill: var(--gen3-fill); }
+    .cloud-frame.gen-4 { fill: var(--gen4-fill); }
+    .cloud-frame.gen-5 { fill: var(--gen5-fill); }
+    .cloud-frame.match { fill: #fff8ea; stroke: #9d6b3b; stroke-width: 3.6; }
+
+    .node-badge { font-size: 10px; font-weight: 700; fill: var(--accent); letter-spacing: 0.06em; text-anchor: middle; }
+    .node-title { font-size: 12px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+    .node-sub { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
+
+    .toggle-circle { fill: var(--surface); stroke: var(--cloud-stroke); stroke-width: 2.2; }
+    .toggle-text { font-size: 13px; font-weight: 700; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+
+    .overlay-msg {
+      position: absolute;
+      inset: 24px;
+      margin: auto;
+      max-width: 540px;
+      height: fit-content;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
+
+    .overlay-msg.err { border-color: #9d6b3b; background: #fdf6ee; }
+
+    @media print {
+      header, .overlay-msg { display: none !important; }
+      body, .canvas-wrap { background: var(--bg) !important; height: auto !important; overflow: visible !important; }
+      svg#treeSvg { width: 100%; height: auto; }
+      @page { size: portrait; margin: 8mm; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-row">
+      <h1>Family Tree — Muharto</h1>
+      <div class="status-text" id="statusText">Memuat data...</div>
+    </div>
+    <div class="controls">
+      <select id="branchSelect" title="Pilih cabang keluarga">
+        <option value="ALL">Semua Cabang</option>
+      </select>
+      <input id="searchInput" type="search" placeholder="Cari nama..." />
+      <select id="genFilter">
+        <option value="ALL">Semua Gen</option>
+        <option value="1">Gen 1</option>
+        <option value="2">Gen 2</option>
+        <option value="3">Gen 3</option>
+        <option value="4">Gen 4</option>
+        <option value="5">Gen 5</option>
+      </select>
+      <button id="zoomInBtn" type="button">+</button>
+      <button id="zoomOutBtn" type="button">-</button>
+      <button id="fitBtn" type="button">Fit</button>
+      <button id="collapseGen3Btn" type="button">Lipat Gen 3+</button>
+      <button id="expandAllBtn" type="button">Buka Semua</button>
+      <button id="exportPngBtn" type="button">Export PNG</button>
+      <button id="exportSvgBtn" type="button">Export SVG</button>
+      <button id="printBtn" type="button">PDF / Print</button>
+      <button id="refreshBtn" class="primary" type="button">Refresh</button>
+    </div>
+    <div class="legend">
+      <span class="chip g1">Gen 1</span>
+      <span class="chip g2">Gen 2</span>
+      <span class="chip g3">Gen 3</span>
+      <span class="chip g4">Gen 4</span>
+      <span class="chip g5">Gen 5</span>
+    </div>
+  </header>
+
+  <div class="canvas-wrap" id="canvasWrap">
+    <svg id="treeSvg"><g id="viewport"></g></svg>
+    <div class="overlay-msg" id="overlayMsg">Mengambil data dari Google Apps Script...</div>
+  </div>
+
+  <script>
+    const EXEC_URL = "https://script.google.com/macros/s/AKfycbyLOu9MbN4FpAcd8Ps_rktddhHnoVC6EGqNi5KNFOut9QSOGMMozC2GnteAPtfCO3RR/exec";
+    const CACHE_KEY = "muharto_family_tree_cache_v1";
+    const AUTO_REFRESH_MS = 60000;
+    const LEVEL_COLS = [0, 3, 4, 5, 6]; // A, D, E, F, G
+
+    const NODE_W = 280;
+    const NODE_H = 128;
+    const GAP_X = 36;
+    const GAP_Y = 74;
+
+    let rawRoot = null;
+    let selectedBranchId = "ALL";
+    let collapsedIds = new Set();
+    let panX = 40, panY = 50, scale = 0.85;
+    let didInitCollapse = false;
+
+    const pointers = new Map();
+    let lastPan = null;
+    let lastPinchDist = null;
+
+    function normalizeRows(payload) {
+      if (Array.isArray(payload)) return payload;
+      if (Array.isArray(payload?.values)) return payload.values;
+      if (Array.isArray(payload?.data)) return payload.data;
+      if (Array.isArray(payload?.rows)) {
+        return payload.rows.map(r => Array.isArray(r) ? r : (r.c || []).map(c => c?.v ?? ""));
+      }
+      return [];
+    }
+
+    function buildTree(rows) {
+      const root = { id: "root", name: "", gen: 0, children: [] };
+      const stack = [{ gen: 0, node: root }];
+      let seq = 0;
+
+      for (const r of rows) {
+        if (!Array.isArray(r)) continue;
+        let gen = 0, name = "";
+        for (let i = 0; i < LEVEL_COLS.length; i++) {
+          const v = r[LEVEL_COLS[i]];
+          if (v !== null && v !== undefined && String(v).trim() !== "") {
+            gen = i + 1;
+            name = String(v).trim();
+            break;
+          }
+        }
+        if (!gen || !name) continue;
+        const node = { id: `n_${++seq}`, name, gen, children: [] };
+        while (stack.length > 1 && stack[stack.length - 1].gen >= gen) stack.pop();
+        stack[stack.length - 1].node.children.push(node);
+        stack.push({ gen, node });
+      }
+      return root.children[0] || null;
+    }
+
+    function findNodeById(node, id) {
+      if (!node) return null;
+      if (node.id === id) return node;
+      for (const ch of node.children || []) {
+        const found = findNodeById(ch, id);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function populateBranchSelect() {
+      const sel = document.getElementById("branchSelect");
+      const prev = selectedBranchId;
+      sel.innerHTML = `<option value="ALL">Semua Cabang</option>`;
+      if (!rawRoot) return;
+
+      for (const gen2 of rawRoot.children || []) {
+        const opt = document.createElement("option");
+        opt.value = gen2.id;
+        opt.textContent = `Gen 2: ${gen2.name}`;
+        sel.appendChild(opt);
+      }
+
+      if (prev !== "ALL" && findNodeById(rawRoot, prev)) sel.value = prev;
+      else { selectedBranchId = "ALL"; sel.value = "ALL"; }
+    }
+
+    function getActiveRoot() {
+      if (selectedBranchId === "ALL") return rawRoot;
+      return findNodeById(rawRoot, selectedBranchId) || rawRoot;
+    }
+
+    function splitNameLines(fullName) {
+      const parts = fullName.split(" & ");
+      if (parts.length === 2) return [parts[0].trim(), `& ${parts[1].trim()}`];
+      const words = fullName.split(/\s+/);
+      if (words.length <= 3) return [fullName];
+      const mid = Math.ceil(words.length / 2);
+      return [words.slice(0, mid).join(" "), words.slice(mid).join(" ")];
+    }
+
+    function matchesFilter(node, q, genFilter) {
+      const ql = q.trim().toLowerCase();
+      const ownOk = (genFilter === "ALL" || String(node.gen) === genFilter) &&
+                    (!ql || node.name.toLowerCase().includes(ql));
+      const childOk = (node.children || []).some(ch => matchesFilter(ch, ql, genFilter));
+      return ownOk || childOk;
+    }
+
+    function layoutVertical(node, depth = 0, counter = { x: 0 }, q = "", genFilter = "ALL") {
+      const isCollapsed = collapsedIds.has(node.id) && !q.trim();
+      const kids = isCollapsed
+        ? []
+        : (node.children || []).filter(ch => matchesFilter(ch, q, genFilter));
+      const laidKids = kids.map(ch => layoutVertical(ch, depth + 1, counter, q, genFilter));
+
+      let x;
+      if (laidKids.length === 0) {
+        x = counter.x;
+        counter.x += NODE_W + GAP_X;
+      } else {
+        x = (laidKids[0].x + laidKids[laidKids.length - 1].x) / 2;
+      }
+      const y = depth * (NODE_H + GAP_Y);
+      return { node, x, y, children: laidKids };
+    }
+
+    function el(tag, attrs = {}) {
+      const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      return n;
+    }
+
+    function cloudPath(variant = 0) {
+      if (variant === 0) {
+        return [
+          "M 36 112",
+          "C 12 112, 8 82, 30 70",
+          "C 32 45, 58 36, 80 46",
+          "C 94 14, 152 10, 174 38",
+          "C 198 22, 232 34, 240 62",
+          "C 268 62, 274 96, 250 112",
+          "Z"
+        ].join(" ");
+      }
+      return [
+        "M 34 112",
+        "C 10 112, 10 84, 28 72",
+        "C 30 50, 52 44, 68 50",
+        "C 82 24, 114 24, 128 38",
+        "C 150 10, 198 12, 214 42",
+        "C 244 36, 272 60, 265 92",
+        "C 263 106, 253 112, 240 112",
+        "Z"
+      ].join(" ");
+    }
+
+    function applyTransform() {
+      document.getElementById("viewport").setAttribute("transform", `translate(${panX}, ${panY}) scale(${scale})`);
+    }
+
+    function renderTree() {
+      const vp = document.getElementById("viewport");
+      vp.innerHTML = "";
+      const activeRoot = getActiveRoot();
+      if (!activeRoot) return;
+
+      const q = document.getElementById("searchInput").value;
+      const genFilter = document.getElementById("genFilter").value;
+      const ql = q.trim().toLowerCase();
+      const tree = layoutVertical(activeRoot, 0, { x: 0 }, q, genFilter);
+
+      function drawBranches(n) {
+        for (const ch of n.children) {
+          const x1 = n.x + NODE_W / 2;
+          const y1 = n.y + NODE_H - 12;
+          const x2 = ch.x + NODE_W / 2;
+          const y2 = ch.y + 24;
+          const my = (y1 + y2) / 2;
+          vp.appendChild(el("path", {
+            d: `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`,
+            class: "branch-line"
+          }));
+          drawBranches(ch);
+        }
+      }
+
+      function drawNodes(n) {
+        const { node, x, y } = n;
+        const isMatch = ql && node.name.toLowerCase().includes(ql) &&
+                        (genFilter === "ALL" || String(node.gen) === genFilter);
+        const hasKids = (node.children || []).length > 0;
+        const isCollapsed = collapsedIds.has(node.id) && !ql;
+
+        const g = el("g", { transform: `translate(${x}, ${y})` });
+        const pathD = cloudPath((node.gen + (parseInt(node.id.replace(/\D/g, ""), 10) || 0)) % 2);
+
+        g.appendChild(el("path", { d: pathD, class: "cloud-shadow" }));
+        g.appendChild(el("path", {
+          d: pathD,
+          class: ["cloud-frame", `gen-${node.gen}`, isMatch ? "match" : ""].filter(Boolean).join(" ")
+        }));
+
+        const badge = el("text", { x: NODE_W / 2, y: 58, class: "node-badge" });
+        badge.textContent = `GEN ${node.gen}`;
+        g.appendChild(badge);
+
+        const lines = splitNameLines(node.name);
+        const t1 = el("text", { x: NODE_W / 2, y: lines.length > 1 ? 76 : 82, class: "node-title" });
+        t1.textContent = lines[0];
+        g.appendChild(t1);
+
+        if (lines[1]) {
+          const t2 = el("text", { x: NODE_W / 2, y: 94, class: "node-sub" });
+          t2.textContent = lines[1];
+          g.appendChild(t2);
+        }
+
+        if (hasKids) {
+          const tg = el("g", {
+            transform: `translate(${NODE_W / 2}, ${NODE_H - 12})`,
+            class: "toggle-btn",
+            style: "cursor:pointer"
+          });
+          tg.appendChild(el("circle", { r: 12, class: "toggle-circle" }));
+          const tt = el("text", { class: "toggle-text" });
+          tt.textContent = isCollapsed ? "+" : "−";
+          tg.appendChild(tt);
+          tg.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+          tg.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            if (collapsedIds.has(node.id)) collapsedIds.delete(node.id);
+            else collapsedIds.add(node.id);
+            renderTree();
+          });
+          g.appendChild(tg);
+        }
+
+        vp.appendChild(g);
+        for (const ch of n.children) drawNodes(ch);
+      }
+
+      drawBranches(tree);
+      drawNodes(tree);
+      applyTransform();
+    }
+
+    function getFullTreeBounds(pad = 48) {
+      const vp = document.getElementById("viewport");
+      const prev = vp.getAttribute("transform");
+      vp.setAttribute("transform", "translate(0, 0) scale(1)");
+      const b = vp.getBBox();
+      if (prev) vp.setAttribute("transform", prev);
+      return {
+        x: b.x - pad,
+        y: b.y - pad,
+        width: Math.max(300, b.width + pad * 2),
+        height: Math.max(240, b.height + pad * 2)
+      };
+    }
+
+    function fitCenter() {
+      const svg = document.getElementById("treeSvg");
+      const bounds = getFullTreeBounds(36);
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const sx = rect.width / bounds.width;
+      const sy = rect.height / bounds.height;
+      scale = Math.max(0.18, Math.min(1.0, Math.min(sx, sy)));
+      panX = (rect.width - bounds.width * scale) / 2 - bounds.x * scale;
+      panY = Math.max(20, (rect.height - bounds.height * scale) / 2 - bounds.y * scale);
+      applyTransform();
+    }
+
+    function slugName() {
+      const active = getActiveRoot();
+      const base = active ? active.name : "family-tree";
+      return base.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "family-tree";
+    }
+
+    function exportSvg() {
+      const svgEl = document.getElementById("treeSvg");
+      const bounds = getFullTreeBounds(48);
+      const clone = svgEl.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("viewBox", `${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`);
+      clone.querySelector("#viewport").setAttribute("transform", "translate(0, 0) scale(1)");
+      const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${slugName()}-awan.svg`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }
+
+    function exportPng(ratio = 2) {
+      const svgEl = document.getElementById("treeSvg");
+      const bounds = getFullTreeBounds(48);
+      const clone = svgEl.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("width", Math.ceil(bounds.width));
+      clone.setAttribute("height", Math.ceil(bounds.height));
+      clone.setAttribute("viewBox", `${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`);
+      const cloneVp = clone.querySelector("#viewport");
+      cloneVp.setAttribute("transform", "translate(0, 0) scale(1)");
+
+      const bg = el("rect", { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height, fill: "#eef2f3" });
+      clone.insertBefore(bg, cloneVp);
+
+      const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml;charset=utf-8" }));
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(bounds.width * ratio);
+        canvas.height = Math.ceil(bounds.height * ratio);
+        const ctx = canvas.getContext("2d");
+        ctx.scale(ratio, ratio);
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `${slugName()}-awan.png`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        }, "image/png");
+      };
+      img.src = url;
+    }
+
+    function collectIdsByGen(node, minGen, out) {
+      if (node.gen >= minGen && (node.children || []).length) out.add(node.id);
+      (node.children || []).forEach(c => collectIdsByGen(c, minGen, out));
+    }
+
+    function loadViaJsonp(timeoutMs = 12000) {
+      return new Promise((resolve, reject) => {
+        const cb = "__muhartoCb_" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
+        const s = document.createElement("script");
+        let done = false;
+
+        const cleanup = () => {
+          if (s.parentNode) s.parentNode.removeChild(s);
+          try { delete window[cb]; } catch {}
+        };
+
+        const timer = setTimeout(() => {
+          if (done) return;
+          done = true;
+          cleanup();
+          reject(new Error("JSONP timeout"));
+        }, timeoutMs);
+
+        window[cb] = (data) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          cleanup();
+          resolve(data);
+        };
+
+        s.onerror = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          cleanup();
+          reject(new Error("JSONP script error"));
+        };
+
+        const sep = EXEC_URL.includes("?") ? "&" : "?";
+        s.src = `${EXEC_URL}${sep}callback=${encodeURIComponent(cb)}&_=${Date.now()}`;
+        document.body.appendChild(s);
+      });
+    }
+
+    function applyRows(rows, label) {
+      rawRoot = buildTree(rows);
+      if (!rawRoot) throw new Error("Data pohon keluarga kosong.");
+
+      if (!didInitCollapse) {
+        collectIdsByGen(rawRoot, 3, collapsedIds);
+        didInitCollapse = true;
+      }
+
+      populateBranchSelect();
+      document.getElementById("overlayMsg").style.display = "none";
+      document.getElementById("statusText").textContent = label;
+      renderTree();
+      requestAnimationFrame(fitCenter);
+    }
+
+    async function loadSheet() {
+      const overlay = document.getElementById("overlayMsg");
+      const status = document.getElementById("statusText");
+      overlay.className = "overlay-msg";
+      overlay.style.display = "block";
+      overlay.innerHTML = "Mengambil data dari Google Apps Script...";
+
+      try {
+        let payload;
+        try {
+          const res = await fetch(`${EXEC_URL}?_=${Date.now()}`, { redirect: "follow" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          payload = await res.json();
+        } catch {
+          payload = await loadViaJsonp(12000);
+        }
+
+        const rows = normalizeRows(payload);
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(rows)); } catch {}
+
+        const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        applyRows(rows, `View-Only • Sinkron ${now}`);
+      } catch (err) {
+        try {
+          const cached = localStorage.getItem(CACHE_KEY);
+          if (cached) {
+            applyRows(JSON.parse(cached), "View-Only • Cache lokal");
+            return;
+          }
+        } catch {}
+
+        overlay.className = "overlay-msg err";
+        overlay.style.display = "block";
+        overlay.innerHTML = `<strong>Gagal memuat data:</strong> ${err.name}: ${err.message}`;
+        status.textContent = "Gagal sinkron";
+      }
+    }
+
+    const wrap = document.getElementById("canvasWrap");
+    function getTouchDist() {
+      const pts = [...pointers.values()];
+      if (pts.length < 2) return 0;
+      return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+
+    wrap.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".toggle-btn")) return;
+      wrap.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      wrap.classList.add("dragging");
+      if (pointers.size === 1) {
+        lastPan = { x: e.clientX - panX, y: e.clientY - panY };
+        lastPinchDist = null;
+      } else if (pointers.size === 2) {
+        lastPinchDist = getTouchDist();
+        lastPan = null;
+      }
+    });
+
+    wrap.addEventListener("pointermove", (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (pointers.size === 1 && lastPan) {
+        panX = e.clientX - lastPan.x;
+        panY = e.clientY - lastPan.y;
+        applyTransform();
+      } else if (pointers.size === 2) {
+        const dist = getTouchDist();
+        if (lastPinchDist > 0 && dist > 0) {
+          scale = Math.min(2.2, Math.max(0.15, scale * (dist / lastPinchDist)));
+          applyTransform();
+        }
+        lastPinchDist = dist;
+      }
+    });
+
+    function releasePointer(e) {
+      pointers.delete(e.pointerId);
+      if (pointers.size === 0) {
+        wrap.classList.remove("dragging");
+        lastPan = null;
+        lastPinchDist = null;
+      } else if (pointers.size === 1) {
+        const [pt] = pointers.values();
+        lastPan = { x: pt.x - panX, y: pt.y - panY };
+        lastPinchDist = null;
+      }
+    }
+    wrap.addEventListener("pointerup", releasePointer);
+    wrap.addEventListener("pointercancel", releasePointer);
+
+    wrap.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      scale = Math.min(2.2, Math.max(0.15, scale + (e.deltaY < 0 ? 0.08 : -0.08)));
+      applyTransform();
+    }, { passive: false });
+
+    document.getElementById("branchSelect").addEventListener("change", (e) => {
+      selectedBranchId = e.target.value;
+      renderTree();
+      requestAnimationFrame(fitCenter);
+    });
+    document.getElementById("searchInput").addEventListener("input", renderTree);
+    document.getElementById("genFilter").addEventListener("change", renderTree);
+    document.getElementById("zoomInBtn").addEventListener("click", () => { scale = Math.min(2.2, scale + 0.14); applyTransform(); });
+    document.getElementById("zoomOutBtn").addEventListener("click", () => { scale = Math.max(0.15, scale - 0.14); applyTransform(); });
+    document.getElementById("fitBtn").addEventListener("click", fitCenter);
+    document.getElementById("collapseGen3Btn").addEventListener("click", () => {
+      collapsedIds = new Set();
+      if (rawRoot) collectIdsByGen(rawRoot, 3, collapsedIds);
+      renderTree();
+      requestAnimationFrame(fitCenter);
+    });
+    document.getElementById("expandAllBtn").addEventListener("click", () => { collapsedIds.clear(); renderTree(); });
+    document.getElementById("exportPngBtn").addEventListener("click", () => exportPng(2));
+    document.getElementById("exportSvgBtn").addEventListener("click", exportSvg);
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+    document.getElementById("refreshBtn").addEventListener("click", loadSheet);
+
+    loadSheet();
+    if (AUTO_REFRESH_MS > 0) setInterval(loadSheet, AUTO_REFRESH_MS);
+  </script>
+</body>
+</html>
